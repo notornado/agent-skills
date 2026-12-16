@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>项目结构导览（离线仿访达）</title>
+<style>
+  :root {
+    --bg: #f5f5f3;
+    --surface: #ffffff;
+    --sidebar: #f0f0ee;
+    --subtle: #fafaf8;
+    --ink: #18181b;
+    --ink-2: #3f3f46;
+    --muted: #71717a;
+    --line: #e4e4e7;
+    --line-soft: #efefef;
+    --accent: #1d4ed8;
+    --accent-fg: #ffffff;
+    --c-green: #059669;
+    --c-blue: #1d4ed8;
+    --c-amber: #d97706;
+    --c-red: #dc2626;
+    --c-purple: #7c3aed;
+    --c-gray: #71717a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111113;
+      --surface: #1b1b1e;
+      --sidebar: #232327;
+      --subtle: #202024;
+      --ink: #f4f4f5;
+      --ink-2: #d4d4d8;
+      --muted: #a1a1aa;
+      --line: #323238;
+      --line-soft: #27272c;
+      --accent: #3b82f6;
+      --accent-fg: #ffffff;
+      --c-green: #34d399;
+      --c-blue: #60a5fa;
+      --c-amber: #fbbf24;
+      --c-red: #f87171;
+      --c-purple: #a78bfa;
+      --c-gray: #a1a1aa;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 1020px;
+    margin: 0 auto;
+    padding: 28px 20px 56px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .kicker {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 4px 0 4px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .updated-badge {
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 4px 10px;
+    border-radius: 99px;
+  }
+  .finder {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+    margin-bottom: 18px;
+  }
+  .titlebar {
+    background: var(--sidebar);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .title-left { display: flex; align-items: center; gap: 10px; }
+  .lights { display: inline-flex; gap: 6px; }
+  .lights span { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .title-name { font-size: 13px; font-weight: 700; }
+  .toolbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .search-input {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12.5px;
+    width: 170px;
+    font-family: inherit;
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .chk-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--ink-2);
+    cursor: pointer;
+    user-select: none;
+  }
+  .btn {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink-2);
+    border-radius: 7px;
+    padding: 4px 9px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--ink); }
+  .tagbar {
+    background: var(--subtle);
+    border-bottom: 1px solid var(--line-soft);
+    padding: 8px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .tag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tag-pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: 6fr 4fr 2fr;
+    gap: 10px;
+    padding: 7px 14px;
+    background: var(--subtle);
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .cols div:last-child { text-align: right; }
+  .row {
+    display: grid;
+    grid-template-columns: 6fr 4fr 2fr;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--line-soft);
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.12s ease, opacity 0.14s ease;
+  }
+  .row:last-child { border-bottom: none; }
+  .row:hover { background: var(--subtle); }
+  .row.selected { background: var(--accent); color: var(--accent-fg); }
+  .row.selected .subcell,
+  .row.selected .metacell,
+  .row.selected .chev { color: rgba(255, 255, 255, 0.9); }
+  .row.dimmed { opacity: 0.22; }
+  .row.tag-hit {
+    background: var(--subtle);
+    box-shadow: inset 3px 0 0 var(--hit-col, var(--accent));
+  }
+  .namecell { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .namecell.hidden-file { opacity: 0.65; }
+  .fname {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12.6px;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chev {
+    width: 15px;
+    height: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+    transition: transform 0.14s ease;
+  }
+  .chev.open { transform: rotate(90deg); }
+  .subcell {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    color: var(--ink-2);
+    font-size: 12.5px;
+  }
+  .subcell span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .metacell {
+    text-align: right;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .inspector {
+    background: var(--subtle);
+    border-top: 1px solid var(--line);
+    padding: 13px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .insp-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .insp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .insp-desc { margin: 0; font-size: 12.8px; color: var(--ink-2); }
+  .pathbar {
+    background: var(--sidebar);
+    border-top: 1px solid var(--line);
+    padding: 7px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .ext-section { margin-top: 18px; }
+  .ext-heading { font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 0 0 8px 2px; }
+  .ext-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .ext-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 14px;
+  }
+  .ext-card h3 { margin: 0 0 4px; font-size: 13.5px; font-weight: 700; }
+  .ext-card p { margin: 0; font-size: 12.6px; color: var(--ink-2); }
+  @media (max-width: 680px) {
+    .cols, .row { grid-template-columns: 7fr 5fr; }
+    .cols div:last-child, .metacell { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="kicker">Offline Folder Map · 零外网依赖</div>
+      <h1 id="page-title">项目结构导览</h1>
+      <p class="sub" id="page-sub">按 macOS 访达名称顺序展示当前真实文件结构；点击任意一行看用途，再次点击或按 Esc 取消选中。</p>
+    </div>
+    <span class="updated-badge" id="updated-text"></span>
+  </header>
+
+  <div class="finder">
+    <div class="titlebar">
+      <div class="title-left">
+        <span class="lights" aria-hidden="true">
+          <span style="background:#ff5f57;"></span>
+          <span style="background:#febc2e;"></span>
+          <span style="background:#28c840;"></span>
+        </span>
+        <span class="title-name" id="window-title">项目根目录</span>
+      </div>
+      <div class="toolbar-right">
+        <input id="search-box" class="search-input" type="search" placeholder="筛选文件名或用途..." />
+        <label class="chk-label"><input id="chk-ftop" type="checkbox" />文件夹置顶</label>
+        <label class="chk-label"><input id="chk-hidden" type="checkbox" checked />显示隐藏文件</label>
+        <button id="btn-exp" class="btn">全部展开</button>
+        <button id="btn-col" class="btn">收起子目录</button>
+      </div>
+    </div>
+
+    <div class="tagbar" id="tag-bar"></div>
+
+    <div class="cols">
+      <div>名称 ▲</div>
+      <div>用途一眼看</div>
+      <div>归属 / 大小</div>
+    </div>
+
+    <div id="list-body"></div>
+
+    <div class="inspector">
+      <div>
+        <div class="insp-title">
+          <span id="insp-badge" class="insp-badge">文件简介</span>
+          <span id="insp-name">点击上方任意一行文件或文件夹</span>
+        </div>
+        <p id="insp-desc" class="insp-desc">每次项目增删或重命名文件时，AI 同步更新顶部 MAP_DATA 清单即可让导览页始终与真实目录一致。</p>
+      </div>
+      <button id="btn-clear" class="btn" style="display:none;">取消选中 (Esc)</button>
+    </div>
+
+    <div class="pathbar">
+      <span id="path-left"></span>
+      <span id="path-right"></span>
+    </div>
+  </div>
+
+  <div id="ext-root" class="ext-section" style="display:none;">
+    <p class="ext-heading">仓库外独立存放（不放进本目录）</p>
+    <div id="ext-grid" class="ext-grid"></div>
+  </div>
+</div>
+
+<script>
+// =========================================================================
+// AI 维护提示：
+// 每次项目增删、移动或重命名文件/文件夹时，只需更新下面这个 MAP_DATA 对象，
+// 不要改动下方的渲染逻辑。
+// =========================================================================
+const MAP_DATA = {
+  title: '示例项目 · 项目结构导览',
+  subtitle: '按 macOS 访达名称顺序展示当前真实文件结构；点击任意一行看用途，再次点击或按 Esc 取消选中。',
+  windowTitle: 'my-project',
+  pathLeft: '本地路径：~/Projects/my-project',
+  pathRight: '离线单文件 · 零外网依赖',
+  lastUpdated: 'YYYY-MM-DD',
+  tags: {
+    human: { label: '给人看', color: 'var(--c-green)' },
+    ai:    { label: 'AI 规范', color: 'var(--c-blue)' },
+    core:  { label: '核心源码', color: 'var(--c-purple)' },
+    docs:  { label: '文档与日志', color: 'var(--c-amber)' }
+  },
+  tree: [
+    {
+      id: 'root', name: 'my-project', type: 'folder', tag: 'core', open: true,
+      short: '项目根目录', meta: '根目录', desc: '替换为 scan_tree.py 生成的真实目录结构。',
+      children: [
+        { id: 'f-1', name: 'AGENTS.md', type: 'file', tag: 'ai', short: '写给所有 AI 看的规范', meta: '文档', desc: '说明项目红线、运行方式与目录维护约定。' },
+        { id: 'f-2', name: 'README.md', type: 'file', tag: 'human', short: '项目首页说明', meta: '文档', desc: '给人看的快速上手文档。' }
+      ]
+    }
+  ],
+  externalNotes: []
+};
+
+// =========================================================================
+// 下方为通用离线仿访达渲染逻辑（日常维护无需修改）
+// =========================================================================
+let activeTag = 'all';
+let selectedId = null;
+let foldersTop = false;
+let showHidden = true;
+let query = '';
+const openMap = new Map();
+const nodeMap = new Map();
+const collator = new Intl.Collator('zh-CN-u-co-pinyin', { numeric: true, sensitivity: 'base' });
+
+document.title = MAP_DATA.title;
+document.getElementById('page-title').textContent = MAP_DATA.title;
+document.getElementById('page-sub').textContent = MAP_DATA.subtitle;
+document.getElementById('window-title').textContent = MAP_DATA.windowTitle;
+document.getElementById('path-left').textContent = MAP_DATA.pathLeft || '';
+document.getElementById('path-right').textContent = MAP_DATA.pathRight || '';
+document.getElementById('updated-text').textContent = '结构同步日期：' + MAP_DATA.lastUpdated;
+
+// 渲染标签筛选栏
+const tagBar = document.getElementById('tag-bar');
+tagBar.innerHTML = '<span style="font-size:12px;font-weight:600;color:var(--muted);margin-right:4px;">访达标记：</span>' +
+  '<button class="tag-pill active" data-tag="all">全部</button>' +
+  Object.entries(MAP_DATA.tags).map(([k, v]) =>
+    `<button class="tag-pill" data-tag="${k}"><span class="dot" style="background:${v.color};"></span>${v.label}</button>`
+  ).join('');
+
+// 渲染仓库外独立说明（如有）
+if (Array.isArray(MAP_DATA.externalNotes) && MAP_DATA.externalNotes.length > 0) {
+  document.getElementById('ext-root').style.display = 'block';
+  document.getElementById('ext-grid').innerHTML = MAP_DATA.externalNotes.map(item =>
+    `<div class="ext-card"><h3>${item.title}</h3><p>${item.desc}</p></div>`
+  ).join('');
+}
+
+function indexNodes(nodes) {
+  nodes.forEach(n => {
+    nodeMap.set(n.id, n);
+    if (n.type === 'folder') openMap.set(n.id, !!n.open);
+    if (n.children) indexNodes(n.children);
+  });
+}
+indexNodes(MAP_DATA.tree);
+
+function getTagStyle(tag) {
+  return MAP_DATA.tags[tag] || { label: tag || '其他', color: 'var(--c-gray)' };
+}
+function hasTagChild(n, tag) {
+  return !!n.children && n.children.some(c => c.tag === tag || hasTagChild(c, tag));
+}
+function matchSearch(n, q) {
+  if (!q) return true;
+  const s = ((n.name || '') + ' ' + (n.short || '') + ' ' + (n.desc || '')).toLowerCase();
+  if (s.includes(q)) return true;
+  return !!n.children && n.children.some(c => matchSearch(c, q));
+}
+function sortNodes(nodes) {
+  return [...nodes]
+    .filter(n => (showHidden || !n.hidden) && matchSearch(n, query))
+    .sort((a, b) => {
+      if (foldersTop && a.type !== b.type) return a.type === 'folder' ? -1 : 1;
+      return collator.compare(a.name, b.name);
+    });
+}
+function iconSvg(type, tag, sel) {
+  if (type === 'folder') {
+    const st = getTagStyle(tag);
+    const col = sel ? '#ffffff' : st.color;
+    return `<svg width="15" height="15" viewBox="0 0 20 20" fill="${col}" style="flex-shrink:0;opacity:${sel ? 0.95 : 0.85}"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3h3.2c.6 0 1.17.27 1.55.74l.85 1.06c.19.24.48.38.78.38H15.5A2.5 2.5 0 0 1 18 7.68V14.5A2.5 2.5 0 0 1 15.5 17h-11A2.5 2.5 0 0 1 2 14.5v-9Z"/></svg>`;
+  }
+  const stroke = sel ? '#ffffff' : 'currentColor';
+  return `<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="${stroke}" stroke-width="1.5" style="flex-shrink:0;opacity:0.75"><path d="M5 3.5A1.5 1.5 0 0 1 6.5 2h4.88c.4 0 .78.16 1.06.44l3.12 3.12c.28.28.44.66.44 1.06V16.5A1.5 1.5 0 0 1 14.5 18h-8A1.5 1.5 0 0 1 5 16.5v-13Z"/><path d="M11.5 2.5V6h3.5"/></svg>`;
+}
+
+function renderList(nodes, box, depth = 0) {
+  sortNodes(nodes).forEach(n => {
+    const isFolder = n.type === 'folder';
+    const isOpen = isFolder ? (query ? true : openMap.get(n.id)) : false;
+    const isSel = selectedId === n.id;
+    const st = getTagStyle(n.tag);
+    const isHit = activeTag !== 'all' && n.tag === activeTag;
+    const isDim = activeTag !== 'all' && n.tag !== activeTag && !(isFolder && hasTagChild(n, activeTag));
+
+    const row = document.createElement('div');
+    row.className = `row ${isSel ? 'selected' : ''} ${isHit && !isSel ? 'tag-hit' : ''} ${isDim ? 'dimmed' : ''}`;
+    if (isHit && !isSel) row.style.setProperty('--hit-col', st.color);
+
+    row.innerHTML = `
+      <div class="namecell ${n.hidden && !isSel ? 'hidden-file' : ''}" style="padding-left:${depth * 18}px;">
+        ${isFolder ? `<button class="chev ${isOpen ? 'open' : ''}" aria-label="展开或收起">▸</button>` : `<span style="width:15px;flex-shrink:0;"></span>`}
+        ${iconSvg(n.type, n.tag, isSel)}
+        <span class="fname" title="${n.name}">${n.name}</span>
+      </div>
+      <div class="subcell">
+        <span class="dot" style="background:${isSel ? '#ffffff' : st.color};"></span>
+        <span title="${n.short || ''}">${n.short || ''}</span>
+      </div>
+      <div class="metacell">${n.meta || ''}</div>
+    `;
+
+    const chev = row.querySelector('.chev');
+    if (chev) {
+      chev.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openMap.set(n.id, !openMap.get(n.id));
+        render();
+      });
+    }
+    row.addEventListener('click', () => {
+      if (selectedId === n.id) { clearSel(); return; }
+      selectedId = n.id;
+      if (isFolder && !openMap.get(n.id)) openMap.set(n.id, true);
+      render();
+      showInsp(n);
+    });
+
+    box.appendChild(row);
+    if (isFolder && isOpen && n.children) renderList(n.children, box, depth + 1);
+  });
+}
+
+function render() {
+  const box = document.getElementById('list-body');
+  box.innerHTML = '';
+  renderList(MAP_DATA.tree, box, 0);
+}
+function showInsp(n) {
+  const st = getTagStyle(n.tag);
+  document.getElementById('insp-badge').innerHTML = `<span class="dot" style="background:${st.color};"></span>${st.label}`;
+  document.getElementById('insp-name').textContent = n.name;
+  document.getElementById('insp-desc').textContent = n.desc || n.short || '';
+  document.getElementById('btn-clear').style.display = 'inline-block';
+}
+function clearSel() {
+  selectedId = null;
+  document.getElementById('insp-badge').textContent = '文件简介';
+  document.getElementById('insp-name').textContent = '点击上方任意一行文件或文件夹';
+  document.getElementById('insp-desc').textContent = '每次项目增删或重命名文件时，AI 同步更新顶部 MAP_DATA 清单即可让导览页始终与真实目录一致。';
+  document.getElementById('btn-clear').style.display = 'none';
+  render();
+}
+
+document.getElementById('btn-clear').addEventListener('click', clearSel);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && selectedId) clearSel(); });
+document.getElementById('chk-ftop').addEventListener('change', (e) => { foldersTop = e.target.checked; render(); });
+document.getElementById('chk-hidden').addEventListener('change', (e) => { showHidden = e.target.checked; render(); });
+document.getElementById('search-box').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); render(); });
+document.getElementById('btn-exp').addEventListener('click', () => { openMap.forEach((_, k) => openMap.set(k, true)); render(); });
+document.getElementById('btn-col').addEventListener('click', () => { openMap.forEach((_, k) => openMap.set(k, k === MAP_DATA.tree[0]?.id)); render(); });
+document.querySelectorAll('.tag-pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeTag = btn.dataset.tag;
+    document.querySelectorAll('.tag-pill').forEach(b => b.classList.toggle('active', b === btn));
+    if (activeTag !== 'all') {
+      openMap.forEach((_, k) => { const n = nodeMap.get(k); if (n && hasTagChild(n, activeTag)) openMap.set(k, true); });
+    }
+    render();
+  });
+});
+
+render();
+</script>
+</body>
+</html>
