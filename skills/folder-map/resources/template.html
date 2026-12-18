@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>项目结构导览（离线仿访达）</title>
 <style>
   :root {
@@ -321,6 +322,31 @@
     .cols, .row { grid-template-columns: 7fr 5fr; }
     .cols div:last-child, .metacell { display: none; }
   }
+
+  .open-file {
+    display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
+    gap:3px; padding:2px 7px; border-radius:7px; margin-inline-start:5px;
+    font:550 12px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--link-ink); background:var(--link-bg); white-space:nowrap; text-decoration:none;
+  }
+  .open-file span:last-child {font-size:14px; line-height:1}
+  .open-file:hover,.open-file:focus-visible {color:#fff; background:var(--link-active); text-decoration:none}
+  @media(max-width:630px){.open-file{padding:4px 5px;margin-inline-start:2px}.open-file span:first-child{display:none}}
+
+  .finder{--link-ink:var(--c-blue);--link-active:#1d4ed8;--link-bg:color-mix(in srgb,var(--c-blue) 9%,transparent)}
+  .row.selected .open-file {background:#ffffff25;color:white}
+  .row.selected .open-file:hover {background:white;color:#1d4ed8}
+  .open-file[hidden],#btn-open[hidden]{display:none}
+  #btn-open{color:var(--c-blue);text-decoration:none;white-space:nowrap}
+  .tag-label{color:var(--muted);font-size:12px;margin-right:4px}
+  .item-icon{height:17px;width:17px;flex-shrink:0}
+  .chev-space{width:15px;flex-shrink:0}
+  .chev:disabled{cursor:default}
+  .fname{background:none;color:inherit;padding:2px 0;text-align:left;cursor:pointer;border:none;min-width:0}
+  .inspector>div:first-child{flex:1 1 280px;min-width:0;overflow-wrap:anywhere}
+  .insp-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .metacell{overflow:hidden;text-overflow:ellipsis}
+  @media(max-width:480px){.cols,.row{padding-inline:8px;gap:6px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.namecell{padding-left:min(var(--indent),22px)!important;gap:3px}.fname{font-size:12px}.search-input{max-width:100%}.ext-grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -329,7 +355,7 @@
     <div>
       <div class="kicker">Offline Folder Map · 零外网依赖</div>
       <h1 id="page-title">项目结构导览</h1>
-      <p class="sub" id="page-sub">按 macOS 访达名称顺序展示当前真实文件结构；点击任意一行看用途，再次点击或按 Esc 取消选中。</p>
+      <p class="sub" id="page-sub">点名称看用途，点「打开 ↗」在新标签页查看原文件。按 Esc 取消选中。</p>
     </div>
     <span class="updated-badge" id="updated-text"></span>
   </header>
@@ -369,9 +395,12 @@
           <span id="insp-badge" class="insp-badge">文件简介</span>
           <span id="insp-name">点击上方任意一行文件或文件夹</span>
         </div>
-        <p id="insp-desc" class="insp-desc">每次项目增删或重命名文件时，AI 同步更新顶部 MAP_DATA 清单即可让导览页始终与真实目录一致。</p>
+        <p id="insp-desc" class="insp-desc">文件内容来自磁盘。增删、移动或改名后，请同步导览。浏览器不支持预览的格式可能会下载。</p>
       </div>
-      <button id="btn-clear" class="btn" style="display:none;">取消选中 (Esc)</button>
+      <div class="insp-actions">
+        <a id="btn-open" class="btn" hidden>打开原文件 ↗</a>
+        <button id="btn-clear" class="btn" style="display:none;">取消选中 (Esc)</button>
+      </div>
     </div>
 
     <div class="pathbar">
@@ -389,12 +418,12 @@
 <script>
 // =========================================================================
 // AI 维护提示：
-// 每次项目增删、移动或重命名文件/文件夹时，只需更新下面这个 MAP_DATA 对象，
+// 变更项目结构后请重扫，更新 MAP_DATA，保留普通文件的相对 path 和链接标记。
 // 不要改动下方的渲染逻辑。
 // =========================================================================
 const MAP_DATA = {
   title: '示例项目 · 项目结构导览',
-  subtitle: '按 macOS 访达名称顺序展示当前真实文件结构；点击任意一行看用途，再次点击或按 Esc 取消选中。',
+  subtitle: '点名称看用途，点「打开 ↗」在新标签页查看原文件。按 Esc 取消选中。',
   windowTitle: 'my-project',
   pathLeft: '本地路径：~/Projects/my-project',
   pathRight: '离线单文件 · 零外网依赖',
@@ -410,13 +439,14 @@ const MAP_DATA = {
       id: 'root', name: 'my-project', type: 'folder', tag: 'core', open: true,
       short: '项目根目录', meta: '根目录', desc: '替换为 scan_tree.py 生成的真实目录结构。',
       children: [
-        { id: 'f-1', name: 'AGENTS.md', type: 'file', tag: 'ai', short: '写给所有 AI 看的规范', meta: '文档', desc: '说明项目红线、运行方式与目录维护约定。' },
-        { id: 'f-2', name: 'README.md', type: 'file', tag: 'human', short: '项目首页说明', meta: '文档', desc: '给人看的快速上手文档。' }
+        { id: 'f-1', name: 'AGENTS.md', path: 'AGENTS.md', type: 'file', tag: 'ai', short: '写给所有 AI 看的规范', meta: '文档', desc: '说明项目红线、运行方式与目录维护约定。' },
+        { id: 'f-2', name: 'README.md', path: 'README.md', type: 'file', tag: 'human', short: '项目首页说明', meta: '文档', desc: '给人看的快速上手文档。' }
       ]
     }
   ],
   externalNotes: []
 };
+// END MAP_DATA
 
 // =========================================================================
 // 下方为通用离线仿访达渲染逻辑（日常维护无需修改）
@@ -438,27 +468,90 @@ document.getElementById('path-left').textContent = MAP_DATA.pathLeft || '';
 document.getElementById('path-right').textContent = MAP_DATA.pathRight || '';
 document.getElementById('updated-text').textContent = '结构同步日期：' + MAP_DATA.lastUpdated;
 
-// 渲染标签筛选栏
-const tagBar = document.getElementById('tag-bar');
-tagBar.innerHTML = '<span style="font-size:12px;font-weight:600;color:var(--muted);margin-right:4px;">访达标记：</span>' +
-  '<button class="tag-pill active" data-tag="all">全部</button>' +
-  Object.entries(MAP_DATA.tags).map(([k, v]) =>
-    `<button class="tag-pill" data-tag="${k}"><span class="dot" style="background:${v.color};"></span>${v.label}</button>`
-  ).join('');
-
-// 渲染仓库外独立说明（如有）
-if (Array.isArray(MAP_DATA.externalNotes) && MAP_DATA.externalNotes.length > 0) {
-  document.getElementById('ext-root').style.display = 'block';
-  document.getElementById('ext-grid').innerHTML = MAP_DATA.externalNotes.map(item =>
-    `<div class="ext-card"><h3>${item.title}</h3><p>${item.desc}</p></div>`
-  ).join('');
+// The guide sits at the scan root. Only ordinary files explicitly marked
+// by the scanner can be opened. Validate the path against the displayed tree.
+function fileHref(node, parts) {
+  if (node.type !== 'file' || node.link || node.scanStatus || !node.path ||
+      !parts.length || node.path !== parts.join('/')) return '';
+  if (parts.some(p => !p || p === '.' || p === '..' || /[\\/:*\u0000-\u001f\u007f]/.test(p) ||
+      /[ .]$/.test(p) || /^(?:con|aux|nul|prn|com[1-9]|lpt[1-9])(?:\.|$)/i.test(p))) return '';
+  if (/^(?:\.env(?:\.|$)|id_(?:rsa|ed25519|ecdsa|dsa)$)|\.(?:key|pem|p12|pfx|kdbx|exe|com|bat|cmd|msi|scr|lnk|url|webloc|command|app|pkg|dmg|ps1|vbs|desktop|sh)$/i.test(node.name)) return '';
+  try {
+    const rel = './' + parts.map(p => encodeURIComponent(p)).join('/');
+    const here = new URL(location.href);
+    here.search = ''; here.hash = '';
+    const dest = new URL(rel, here);
+    if (!['file:', 'http:', 'https:'].includes(here.protocol) ||
+        !dest.href.startsWith(new URL('.',here).href) || dest.href === here.href) return '';
+    return rel;
+  } catch { return ''; }
+}
+function setFileLink(anchor, href, filename) {
+  anchor.hidden = !href;
+  anchor.removeAttribute('href');
+  anchor.removeAttribute('aria-label');
+  if (!href) return;
+  anchor.href = href;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  anchor.title = '打开原文件 · ' + filename;
+  anchor.setAttribute('aria-label', '打开原文件 ' + filename);
+  anchor.onclick = event => event.stopPropagation();
+}
+function makeFileLink(href, filename) {
+  const a = document.createElement('a');
+  a.className = 'open-file';
+  const word = document.createElement('span');
+  word.textContent = '打开';
+  const arrow = document.createElement('span');
+  arrow.setAttribute('aria-hidden', 'true');
+  arrow.textContent = '↗';
+  a.append(word, arrow);
+  setFileLink(a, href, filename);
+  return a;
 }
 
-function indexNodes(nodes) {
+// Use text nodes for all names, descriptions and metadata, including file names.
+function element(name, cls, text) {
+  const el = document.createElement(name);
+  if (cls) el.className = cls;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+function dot(color) {
+  const d = element('span','dot');
+  d.style.backgroundColor = color;
+  return d;
+}
+const tagBar = document.getElementById('tag-bar');
+tagBar.append(element('span','tag-label','访达标记'));
+for (const [id,t] of Object.entries({all:{label:'全部'}, ...MAP_DATA.tags})) {
+  const b = element('button',id === 'all' ? 'tag-pill active' : 'tag-pill');
+  b.dataset.tag = id;
+  if (id !== 'all') b.append(dot(t.color));
+  b.append(t.label);
+  tagBar.append(b);
+}
+if (MAP_DATA.externalNotes?.length) {
+  document.getElementById('ext-root').style.display = 'block';
+  for (const item of MAP_DATA.externalNotes) {
+    const card = element('div','ext-card');
+    card.append(element('h3','',item.title),element('p','',item.desc));
+    document.getElementById('ext-grid').append(card);
+  }
+}
+
+const fileLinks = new Map();
+function indexNodes(nodes, parentParts = null) {
   nodes.forEach(n => {
     nodeMap.set(n.id, n);
-    if (n.type === 'folder') openMap.set(n.id, !!n.open);
-    if (n.children) indexNodes(n.children);
+    const parts = parentParts === null ? [] : [...parentParts, n.name];
+    const href = fileHref(n, parts);
+    if (href) fileLinks.set(n.id, href);
+    if (n.type === 'folder') {
+      openMap.set(n.id, !!n.open);
+      if (n.children && !n.link) indexNodes(n.children, parts);
+    }
   });
 }
 indexNodes(MAP_DATA.tree);
@@ -471,7 +564,7 @@ function hasTagChild(n, tag) {
 }
 function matchSearch(n, q) {
   if (!q) return true;
-  const s = ((n.name || '') + ' ' + (n.short || '') + ' ' + (n.desc || '')).toLowerCase();
+  const s = ((n.name || '') + ' ' + (n.path || '') + ' ' + (n.short || '') + ' ' + (n.desc || '')).toLowerCase();
   if (s.includes(q)) return true;
   return !!n.children && n.children.some(c => matchSearch(c, q));
 }
@@ -483,16 +576,6 @@ function sortNodes(nodes) {
       return collator.compare(a.name, b.name);
     });
 }
-function iconSvg(type, tag, sel) {
-  if (type === 'folder') {
-    const st = getTagStyle(tag);
-    const col = sel ? '#ffffff' : st.color;
-    return `<svg width="15" height="15" viewBox="0 0 20 20" fill="${col}" style="flex-shrink:0;opacity:${sel ? 0.95 : 0.85}"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3h3.2c.6 0 1.17.27 1.55.74l.85 1.06c.19.24.48.38.78.38H15.5A2.5 2.5 0 0 1 18 7.68V14.5A2.5 2.5 0 0 1 15.5 17h-11A2.5 2.5 0 0 1 2 14.5v-9Z"/></svg>`;
-  }
-  const stroke = sel ? '#ffffff' : 'currentColor';
-  return `<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="${stroke}" stroke-width="1.5" style="flex-shrink:0;opacity:0.75"><path d="M5 3.5A1.5 1.5 0 0 1 6.5 2h4.88c.4 0 .78.16 1.06.44l3.12 3.12c.28.28.44.66.44 1.06V16.5A1.5 1.5 0 0 1 14.5 18h-8A1.5 1.5 0 0 1 5 16.5v-13Z"/><path d="M11.5 2.5V6h3.5"/></svg>`;
-}
-
 function renderList(nodes, box, depth = 0) {
   sortNodes(nodes).forEach(n => {
     const isFolder = n.type === 'folder';
@@ -506,27 +589,45 @@ function renderList(nodes, box, depth = 0) {
     row.className = `row ${isSel ? 'selected' : ''} ${isHit && !isSel ? 'tag-hit' : ''} ${isDim ? 'dimmed' : ''}`;
     if (isHit && !isSel) row.style.setProperty('--hit-col', st.color);
 
-    row.innerHTML = `
-      <div class="namecell ${n.hidden && !isSel ? 'hidden-file' : ''}" style="padding-left:${depth * 18}px;">
-        ${isFolder ? `<button class="chev ${isOpen ? 'open' : ''}" aria-label="展开或收起">▸</button>` : `<span style="width:15px;flex-shrink:0;"></span>`}
-        ${iconSvg(n.type, n.tag, isSel)}
-        <span class="fname" title="${n.name}">${n.name}</span>
-      </div>
-      <div class="subcell">
-        <span class="dot" style="background:${isSel ? '#ffffff' : st.color};"></span>
-        <span title="${n.short || ''}">${n.short || ''}</span>
-      </div>
-      <div class="metacell">${n.meta || ''}</div>
-    `;
-
-    const chev = row.querySelector('.chev');
+    const name = element('div', 'namecell' + (n.hidden && !isSel ? ' hidden-file' : ''));
+    name.style.setProperty('--indent',Math.min(depth * 18, 108) + 'px');
+    name.style.paddingLeft = 'var(--indent)';
+    const hasChildren = isFolder && !!n.children?.length;
+    const chev = hasChildren ? element('button', 'chev' + (isOpen ? ' open' : ''), '▸') : null;
     if (chev) {
-      chev.addEventListener('click', (e) => {
+      chev.setAttribute('aria-label', (isOpen ? '收起 ' : '展开 ') + n.name);
+      chev.setAttribute('aria-expanded', String(isOpen));
+      chev.disabled = !!query;
+      chev.onclick = e => {
         e.stopPropagation();
         openMap.set(n.id, !openMap.get(n.id));
         render();
-      });
-    }
+      };
+      name.append(chev);
+    } else name.append(element('span','chev-space'));
+    const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    icon.setAttribute('viewBox','0 0 20 20');
+    icon.setAttribute('class','item-icon');
+    icon.setAttribute('aria-hidden','true');
+    icon.style.color = isSel ? '#fff' : st.color;
+    const shape = document.createElementNS(icon.namespaceURI,'path');
+    shape.setAttribute('d', isFolder ? 'M2 6Q2 3 5 3h3l2 2h5q3 0 3 3v6q0 3-3 3H5q-3 0-3-3Z' : 'M5 2h6l4 4v12H5ZM11 2v5h4M8 11h4M8 14h4');
+    shape.setAttribute('fill', isFolder ? 'currentColor' : 'none');
+    if (!isFolder) shape.setAttribute('stroke','currentColor');
+    icon.append(shape);
+    const filename = element('button','fname',n.name);
+    filename.title = n.name;
+    filename.setAttribute('aria-pressed',String(isSel));
+    name.append(icon,filename);
+    const href = fileLinks.get(n.id);
+    if (href) name.append(makeFileLink(href,n.name));
+    const short = element('div','subcell');
+    const label = element('span','',n.short || '');
+    label.title = label.textContent;
+    short.append(dot(isSel ? '#ffffff' : st.color),label);
+    row.append(name,short,element('div','metacell',n.meta || ''));
+
+
     row.addEventListener('click', () => {
       if (selectedId === n.id) { clearSel(); return; }
       selectedId = n.id;
@@ -535,6 +636,7 @@ function renderList(nodes, box, depth = 0) {
       showInsp(n);
     });
 
+    row.dataset.id = n.id;
     box.appendChild(row);
     if (isFolder && isOpen && n.children) renderList(n.children, box, depth + 1);
   });
@@ -542,21 +644,24 @@ function renderList(nodes, box, depth = 0) {
 
 function render() {
   const box = document.getElementById('list-body');
-  box.innerHTML = '';
+  box.replaceChildren();
   renderList(MAP_DATA.tree, box, 0);
+  if (selectedId && !Array.from(box.children).some(row => row.dataset.id === String(selectedId))) clearSel();
 }
 function showInsp(n) {
   const st = getTagStyle(n.tag);
-  document.getElementById('insp-badge').innerHTML = `<span class="dot" style="background:${st.color};"></span>${st.label}`;
+  document.getElementById('insp-badge').replaceChildren(dot(st.color),st.label);
+  setFileLink(document.getElementById('btn-open'),fileLinks.get(n.id),n.name);
   document.getElementById('insp-name').textContent = n.name;
   document.getElementById('insp-desc').textContent = n.desc || n.short || '';
   document.getElementById('btn-clear').style.display = 'inline-block';
 }
 function clearSel() {
+  setFileLink(document.getElementById('btn-open'),'', '');
   selectedId = null;
   document.getElementById('insp-badge').textContent = '文件简介';
   document.getElementById('insp-name').textContent = '点击上方任意一行文件或文件夹';
-  document.getElementById('insp-desc').textContent = '每次项目增删或重命名文件时，AI 同步更新顶部 MAP_DATA 清单即可让导览页始终与真实目录一致。';
+  document.getElementById('insp-desc').textContent = '文件内容来自磁盘。增删、移动或改名后，请同步导览。浏览器不支持预览的格式可能会下载。';
   document.getElementById('btn-clear').style.display = 'none';
   render();
 }
